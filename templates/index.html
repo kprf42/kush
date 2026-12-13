@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Модель последствий аварии на ХОО — Калькулятор</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <!-- Шапка модели -->
+    <header class="model-header">
+      <div class="header-main">
+        <h1>Оценка последствий аварии на химически опасном объекте</h1>
+        <p class="header-struct">
+          <strong>Структура модели:</strong> 15 динамических показателей K<sub>1</sub>–K<sub>15</sub>,
+          4 внешних возмущения R<sub>1</sub>–R<sub>4</sub>, 55 вспомогательных кубических функций
+          f<sub>1</sub>–f<sub>55</sub> и знаковая матрица A размером 15 × 19.
+          Итоговый показатель P — среднее значение 15 показателей. Динамика рассчитывается методом Рунге — Кутты 4-го порядка.
+        </p>
+      </div>
+      <div class="header-stats">
+        <div class="stat-box">
+          <div class="stat-num">15</div>
+          <div class="stat-label">показателей</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num">4</div>
+          <div class="stat-label">возмущения</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Панель вкладок и действий -->
+    <div class="toolbar-row">
+      <nav class="tabs-nav" role="tablist">
+        <button class="tab-btn active" data-tab="tab-inputs">Исходные данные</button>
+        <button class="tab-btn" data-tab="tab-matrix">Зависимость признаков</button>
+        <button class="tab-btn" data-tab="tab-results">Полученный результат</button>
+        <button class="tab-btn" data-tab="tab-equations">Уравнения модели</button>
+      </nav>
+      <div class="toolbar-actions">
+        <button id="btn-demo" class="action-btn">Нелинейный пример</button>
+        <button id="btn-random" class="action-btn">Случайные значения</button>
+        <button id="btn-reset" class="action-btn">Исходный пример</button>
+        <button id="btn-export-csv" class="action-btn">Экспорт CSV</button>
+      </div>
+    </div>
+
+    <p id="scenario-note" role="status"></p>
+    <!-- ВКЛАДКА 1: Исходные данные -->
+    <section id="tab-inputs" class="tab-panel active">
+      <div class="inputs-grid">
+        <!-- Колонка 1: Исследуемые показатели -->
+        <div class="input-col">
+          <div class="col-header">Исследуемые показатели</div>
+          <div class="col-subheader">
+            <span>Показатель</span>
+            <span>K(0)</span>
+          </div>
+          <div id="indicators-list" class="col-body"></div>
+        </div>
+
+        <!-- Колонка 2: Внешние возмущения -->
+        <div class="input-col">
+          <div class="col-header">Внешние возмущения</div>
+          <div class="col-subheader single">
+            <span>Формула: R<sub>j</sub>(t) = (m + b·t + g·sin(ω·t + φ)) / 100</span>
+          </div>
+          <div id="perturbations-list" class="col-body"></div>
+        </div>
+
+        <!-- Колонка 3: Коэффициенты функций -->
+        <div class="input-col">
+          <div class="col-header">
+            <span>Коэффициенты функций</span>
+            <button id="btn-toggle-funcs" class="mini-btn">Свернуть</button>
+          </div>
+          <div id="functions-wrapper" class="col-body">
+            <div class="func-hint">
+              Каждая функция имеет вид:<br />
+              <code>f<sub>i</sub>(u) = a·u³ + b·u² + c·u + d</code><br />
+            </div>
+            <div id="functions-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 2: Зависимость признаков -->
+    <section id="tab-matrix" class="tab-panel">
+      <div class="section-banner">Матрица зависимости признаков</div>
+      <div class="card-box">
+        <div class="matrix-meta">
+          <div id="matrix-status" class="matrix-status">Проверка матрицы пройдена · Размер: 15 × 19</div>
+          <div class="matrix-legend">
+            <span class="leg-pos">+1</span> — положительное влияние &nbsp;·&nbsp;
+            <span class="leg-neg">-1</span> — отрицательное влияние &nbsp;·&nbsp;
+            <span class="leg-zero">0</span> — связь отсутствует
+          </div>
+        </div>
+        <div class="matrix-scroll">
+          <table id="sign-matrix-table" class="matrix-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 3: Полученный результат -->
+    <section id="tab-results" class="tab-panel">
+      <div class="card-box">
+        <h2 class="section-title">Полученный результат</h2>
+      </div>
+
+      <div class="card-box">
+        <label><input type="checkbox" id="auto-scale" checked> Автомасштаб оси Y</label>
+        
+        <div class="line-chart-block">
+          <div class="line-chart-label">K<sub>1</sub>–K<sub>8</sub></div>
+          <canvas id="chart-k1-k8" width="1100" height="520"></canvas>
+        </div>
+
+        <div class="line-chart-block">
+          <div class="line-chart-label">K<sub>9</sub>–K<sub>15</sub></div>
+          <canvas id="chart-k9-k15" width="1100" height="520"></canvas>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3 class="block-title">Лепестковые диаграммы</h3>
+        <div id="radars-grid" class="radars-grid"></div>
+      </div>
+
+    </section>
+
+    <!-- ВКЛАДКА 4: Уравнения модели -->
+    <section id="tab-equations" class="tab-panel">
+      <div class="card-box">
+        <div class="section-kicker">МАТЕМАТИЧЕСКОЕ ОПИСАНИЕ</div>
+        <h2 class="section-title">Уравнения модели</h2>
+        <p class="section-sub">Формулы и подстановка исходных параметров для начального момента времени t = 0</p>
+      </div>
+
+      <div class="card-box info-model-box">
+        <strong>Используемая модель</strong>
+        <p>
+          В каждую функцию f<sub>i</sub>(K<sub>m</sub>) подставляется текущее нормированное значение показателя K<sub>m</sub>(0),
+          внешние возмущения R<sub>1</sub>(0)–R<sub>4</sub>(0) вычисляются по гармонической зависимости при t = 0.
+          Ниже приведена полная пошаговая подстановка для всех 15 дифференциальных уравнений системы.
+        </p>
+      </div>
+
+      <div id="equations-list" class="equations-list"></div>
+    </section>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
